@@ -23,19 +23,23 @@ if(isset($_POST['sbt-note'])) {
     } else if (!in_array($note_type, ['LOG', 'ACTION_ITEM'])) {
         $popup_message = "Invalid note type";
         $popup_type = "danger";
-    } else {
-        $sql = "INSERT INTO tbl_coordinator_notes (content, note_type, created_at)
-                VALUES ('$content', '$note_type', NOW())";
+  } else {
+    $event_id = isset($_POST['event_id']) ? intval($_POST['event_id']) : 0;
+    $sql = "INSERT INTO tbl_coordinator_notes (event_id, content, note_type, created_at)
+        VALUES (" . ($event_id > 0 ? $event_id : 'NULL') . ", '$content', '$note_type', NOW())";
         
-        if (mysqli_query($conn, $sql)) {
-            $popup_message = "Note added successfully!";
-            $popup_type = "success";
-        } else {
-            $popup_message = "Error adding note: " . mysqli_error($conn);
-            $popup_type = "danger";
-        }
+    if (mysqli_query($conn, $sql)) {
+      $popup_message = "Note added successfully!";
+      $popup_type = "success";
+    } else {
+      $popup_message = "Error adding note: " . mysqli_error($conn);
+      $popup_type = "danger";
     }
+  }
 }
+
+// Fetch events for selection
+$events = mysqli_query($conn, "SELECT event_id, event_name FROM tbl_events ORDER BY event_date DESC");
 ?>
 
 <!DOCTYPE html>
@@ -86,6 +90,15 @@ if(isset($_POST['sbt-note'])) {
         </div>
         <div class="card-body">
           <form method="post" class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label">Event <span class="text-danger">*</span></label>
+              <select name="event_id" class="form-control">
+                <option value="">(Global) Select Event (optional)</option>
+                <?php mysqli_data_seek($events, 0); while($ev = mysqli_fetch_assoc($events)) { ?>
+                  <option value="<?php echo $ev['event_id']; ?>"><?php echo htmlspecialchars($ev['event_name']); ?></option>
+                <?php } ?>
+              </select>
+            </div>
             <div class="col-12 col-md-6">
               <label class="form-label">Note Type <span class="text-danger">*</span></label>
               <select name="note_type" class="form-control" required>

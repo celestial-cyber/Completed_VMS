@@ -60,10 +60,10 @@ $visitor_count = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as coun
 
    
 
-    <!--<li class="section-label">Event Dashboards</li>
-    <li><a href="#"><i class="fa-solid fa-scroll"></i><span>Nostalgia</span></a></li>
+    <li class="section-label">Event Dashboards</li>
+    <li><a href="nostalgia_dashboard.php" class="<?php echo $current_page == 'nostalgia_dashboard.php' ? 'is-active' : ''; ?>"><i class="fa-solid fa-scroll"></i><span>Nostalgia</span></a></li>
     <li><a href="#"><i class="fa-solid fa-microphone-lines"></i><span>Alumni Talks</span></a></li>
     <li><a href="#"><i class="fa-solid fa-graduation-cap"></i><span>Induction Program</span></a></li>
     <li><a href="#"><i class="fa-solid fa-briefcase"></i><span>Mock Interviews</span></a></li>
   </ul>
-</aside>-->
+</aside>

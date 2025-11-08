@@ -62,7 +62,7 @@ if ($role === 'admin') {
     <?php endif; ?>
 
     <li class="section-label">Event Dashboards</li>
-    <li><a href="nostalgia.php"><i class="fa-solid fa-scroll"></i><span>Nostalgia</span></a></li>
+    <li><a href="nostalgia_dashboard.php" class="<?php echo $current_page == 'nostalgia_dashboard.php' ? 'is-active' : ''; ?>"><i class="fa-solid fa-scroll"></i><span>Nostalgia</span></a></li>
     <li><a href="member_notes.php"><i class="fa-regular fa-note-sticky"></i><span>Notes</span></a></li>
     <li><a href="#"><i class="fa-solid fa-microphone-lines"></i><span>Alumni Talks</span></a></li>
     <li><a href="#"><i class="fa-solid fa-graduation-cap"></i><span>Induction Program</span></a></li>

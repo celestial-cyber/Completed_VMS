@@ -1,33 +1,18 @@
 <?php
 session_start();
 include 'connection.php';
-include 'include/guard_admin.php';
-
-// Check if logged in
-if (empty($_SESSION['id'])) {
-    header("Location: index.php");
-    exit();
-}
-include "include\side-bar.php";
-// Fetch session variables
 $name = $_SESSION['name'];
 $id = $_SESSION['id'];
-$role = $_SESSION['role'] ?? 'member'; // default fallback
-
-// Restrict access: only admins allowed here
-if ($role !== 'admin') {
-    echo "<script>
-        alert('Access Denied – Admins Only!');
-        window.location.href = 'member_dashboard.php';
-    </script>";
+if (empty($id)) {
+    header("Location: index.php");
     exit();
 }
 
 // ================= Dashboard Stats =================
 $total_visitors = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM tbl_visitors"));
 $checked_in = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM tbl_visitors WHERE status=1 AND in_time IS NOT NULL"));
-$goodies_given = mysqli_fetch_row(mysqli_query($conn, "SELECT COALESCE(SUM(quantity),0) FROM tbl_goodies_distribution"));
-$event_participants = mysqli_fetch_row(mysqli_query($conn, "SELECT COALESCE(SUM(participant_count),0) FROM tbl_event_participation"));
+$goodies_given = mysqli_fetch_row(mysqli_query($conn, "SELECT COALESCE(SUM(quantity), 0) FROM tbl_goodies_distribution"));
+$event_participants = mysqli_fetch_row(mysqli_query($conn, "SELECT COALESCE(SUM(participant_count), 0) FROM tbl_event_participation"));
 
 // ================= Visitor Data =================
 $visitors = mysqli_query($conn, "SELECT * FROM tbl_visitors ORDER BY created_at DESC LIMIT 10");
@@ -85,30 +70,14 @@ $notes_actions = mysqli_query($conn, "SELECT * FROM tbl_coordinator_notes WHERE 
       border-right:1px solid rgba(255,255,255,0.06);
       display:flex; flex-direction:column;
     }
-    .brand {
-    display: flex;
-    align-items: center;   /* vertically center logo and text */
-    gap: 5px;             /* space between logo and text */
-    padding: 12px 20px;    /* adjust top/bottom for better centering */
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    font-weight: 600;
-}
-
-.brand-logo {
-    width: 50px;
-    height: 50px;
-    object-fit: cover;
-    border-radius: 8px;
-    background: none;      /* remove any background */
-}
-
-.brand-text {
-    font-size: 15px;
-    line-height: 1;        /* ensures vertical alignment with logo */
-    color: #fff;
-}
-
-
+    .brand{
+      padding:18px 20px; border-bottom:1px solid rgba(255,255,255,0.08);
+      display:flex; align-items:center; gap:10px; font-weight:600;
+    }
+    .brand .logo{display:inline-flex; width:34px; height:34px; border-radius:8px; background:#1d4ed8; align-items:center; justify-content:center}
+    .nav{
+      list-style:none; padding:10px 10px 24px; margin:0; overflow:auto;
+    }
     .nav a{
       display:flex; gap:12px; align-items:center;
       padding:10px 12px; margin:4px 0; color:#cbd5e1; text-decoration:none;
@@ -191,22 +160,16 @@ $notes_actions = mysqli_query($conn, "SELECT * FROM tbl_coordinator_notes WHERE 
   <!-- Sidebar -->
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-  <img src="Images/SALogo.png" alt="Specanciens Logo" style="width:50px; height:50px; border-radius:8px; object-fit:cover; margin-left:-15px;">
-
-  <span class="brand-text">SPECANCIENS VMS</span>
-</div>
-
-
-
-
-
+      <span class="logo"><i class="fa-solid fa-bullseye text-white"></i></span>
+      <span>VMS Console</span>
+    </div>
     <ul class="nav">
       <li><a href="admin_dashboard.php" class="is-active"><i class="fa-solid fa-house"></i><span>Admin Dashboard</span></a></li>
       <li><a href="new-visitor.php"><i class="fa-solid fa-user-plus"></i><span>New Visitor</span></a></li>
-      <li><a href="admin_manage-visitors.php"><i class="fa-solid fa-users-gear"></i><span>Manage Visitors</span></a></li>
+      <li><a href="manage-visitors.php"><i class="fa-solid fa-users-gear"></i><span>Manage Visitors</span></a></li>
 
-      <li class="section-label">Event dashboards</li>
-      <li><a href="#"><i class="fa-solid fa-scroll"></i><span>Nostalgia</span></a></li>
+  <li class="section-label">Event dashboards</li>
+  <li><a href="nostalgia_dashboard.php"><i class="fa-solid fa-scroll"></i><span>Nostalgia</span></a></li>
       <li><a href="#"><i class="fa-solid fa-microphone-lines"></i><span>Alumni Talks</span></a></li>
       <li><a href="#"><i class="fa-solid fa-graduation-cap"></i><span>Induction Program</span></a></li>
       <li><a href="#"><i class="fa-solid fa-briefcase"></i><span>Mock Interviews</span></a></li>
@@ -634,6 +597,7 @@ $notes_actions = mysqli_query($conn, "SELECT * FROM tbl_coordinator_notes WHERE 
         </div>
         <div class="modal-body">
           <form id="eventForm">
+            <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
             <div class="mb-3">
               <label class="form-label">Event Name</label>
               <input type="text" class="form-control" name="event_name" required placeholder="Enter event name">
@@ -647,43 +611,7 @@ $notes_actions = mysqli_query($conn, "SELECT * FROM tbl_coordinator_notes WHERE 
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="button" class="btn btn-primary" onclick="addEvent()">Create Event</button>
-
         </div>
-        <div class="modal fade" id="filtersModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Filters</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <form id="filterForm">
-          <div class="mb-3">
-            <label class="form-label">From Date</label>
-            <input type="date" class="form-control" name="from_date">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">To Date</label>
-            <input type="date" class="form-control" name="to_date">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Status</label>
-            <select class="form-select" name="status">
-              <option value="">All</option>
-              <option value="1">Checked In</option>
-              <option value="0">Not Checked In</option>
-            </select>
-          </div>
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" onclick="applyFilters()">Apply Filters</button>
-      </div>
-    </div>
-  </div>
-</div>
-
       </div>
     </div>
   </div>
@@ -698,14 +626,6 @@ $notes_actions = mysqli_query($conn, "SELECT * FROM tbl_coordinator_notes WHERE 
         sidebar.classList.toggle('show');
       });
     }
-    //add filter functioanlity 
-    function applyFilters() {
-  const form = document.getElementById('filterForm');
-  const formData = new FormData(form);
-  const params = new URLSearchParams(formData).toString();
-  window.location.href = 'admin_dashboard.php?' + params;
-}
-
 
     function exportData() {
       // Simple CSV export for visitor data

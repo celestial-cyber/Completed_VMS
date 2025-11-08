@@ -12,42 +12,46 @@ if(empty($id)) {
 $popup_message = '';
 $popup_type = '';
 
+// Fetch events for selection
+$events = mysqli_query($conn, "SELECT event_id, event_name FROM tbl_events ORDER BY event_date DESC");
+
 // Handle Add Participation
 if(isset($_POST['sbt-part'])) {
-    $activity_name = mysqli_real_escape_string($conn, $_POST['activity_name']);
-    $participant_count = intval($_POST['participant_count']);
+  $event_id = isset($_POST['event_id']) ? intval($_POST['event_id']) : 0;
+  $activity_name = mysqli_real_escape_string($conn, $_POST['activity_name']);
+  $participant_count = intval($_POST['participant_count']);
     
-    if (empty($activity_name) || $participant_count < 0) {
-        $popup_message = "Invalid input data";
-        $popup_type = "danger";
-    } else {
-        // Check if activity already exists
-        $check_sql = "SELECT * FROM tbl_event_participation WHERE activity_name = '$activity_name'";
-        $result = mysqli_query($conn, $check_sql);
+  if (empty($activity_name) || $participant_count < 0 || $event_id <= 0) {
+    $popup_message = "Invalid input data";
+    $popup_type = "danger";
+  } else {
+    // Check if activity already exists for this event
+    $check_sql = "SELECT * FROM tbl_event_participation WHERE activity_name = '$activity_name' AND event_id = $event_id";
+    $result = mysqli_query($conn, $check_sql);
         
-        if (mysqli_num_rows($result) > 0) {
-            // Update existing activity
-            $update_sql = "UPDATE tbl_event_participation SET participant_count = participant_count + $participant_count WHERE activity_name = '$activity_name'";
-            if (mysqli_query($conn, $update_sql)) {
-                $popup_message = "Participation updated successfully!";
-                $popup_type = "success";
-            } else {
-                $popup_message = "Error updating participation: " . mysqli_error($conn);
-                $popup_type = "danger";
-            }
-        } else {
-            // Insert new activity
-            $insert_sql = "INSERT INTO tbl_event_participation (activity_name, participant_count)
-                          VALUES ('$activity_name', $participant_count)";
-            if (mysqli_query($conn, $insert_sql)) {
-                $popup_message = "Participation recorded successfully!";
-                $popup_type = "success";
-            } else {
-                $popup_message = "Error recording participation: " . mysqli_error($conn);
-                $popup_type = "danger";
-            }
-        }
+    if (mysqli_num_rows($result) > 0) {
+      // Update existing activity for this event
+      $update_sql = "UPDATE tbl_event_participation SET participant_count = participant_count + $participant_count WHERE activity_name = '$activity_name' AND event_id = $event_id";
+      if (mysqli_query($conn, $update_sql)) {
+        $popup_message = "Participation updated successfully!";
+        $popup_type = "success";
+      } else {
+        $popup_message = "Error updating participation: " . mysqli_error($conn);
+        $popup_type = "danger";
+      }
+    } else {
+      // Insert new activity scoped to event
+      $insert_sql = "INSERT INTO tbl_event_participation (event_id, activity_name, participant_count)
+              VALUES ($event_id, '$activity_name', $participant_count)";
+      if (mysqli_query($conn, $insert_sql)) {
+        $popup_message = "Participation recorded successfully!";
+        $popup_type = "success";
+      } else {
+        $popup_message = "Error recording participation: " . mysqli_error($conn);
+        $popup_type = "danger";
+      }
     }
+  }
 }
 ?>
 
@@ -99,6 +103,16 @@ if(isset($_POST['sbt-part'])) {
         </div>
         <div class="card-body">
           <form method="post" class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label">Event <span class="text-danger">*</span></label>
+              <select name="event_id" class="form-control" required>
+                <option value="">Select Event</option>
+                <?php mysqli_data_seek($events, 0); while($ev = mysqli_fetch_assoc($events)) { ?>
+                  <option value="<?php echo $ev['event_id']; ?>"><?php echo htmlspecialchars($ev['event_name']); ?></option>
+                <?php } ?>
+              </select>
+            </div>
+
             <div class="col-12 col-md-6">
               <label class="form-label">Activity Name <span class="text-danger">*</span></label>
               <input type="text" name="activity_name" class="form-control" placeholder="Enter Activity Name" required>
